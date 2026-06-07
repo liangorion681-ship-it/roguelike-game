@@ -18,8 +18,8 @@ canvas{display:block;position:absolute;top:0;left:0;z-index:2;background:#000;wi
 .bar-bg{width:140px;height:12px;background:#333;border-radius:6px;overflow:hidden;border:1px solid #555}
 .bar-hp{height:100%;background:linear-gradient(90deg,#f00,#f44);transition:width 0.3s}
 .bar-xp{height:100%;background:linear-gradient(90deg,#4af,#8cf);transition:width 0.3s}
-#timer{position:absolute;top:8px;right:8px;color:#fff;font-size:16px;z-index:11;text-shadow:0 0 8px #0ff}
-#kill-count{position:absolute;top:32px;right:8px;color:#f84;font-size:13px;z-index:11;text-shadow:0 0 5px #000}
+#timer{position:absolute;top:8px;left:50%;transform:translateX(-50%);color:#fff;font-size:15px;z-index:11;text-shadow:0 0 8px #0ff}
+#kill-count{position:absolute;top:28px;left:50%;transform:translateX(-50%);color:#f84;font-size:12px;z-index:11;text-shadow:0 0 5px #000}
 /* ====== 升级面板 ====== */
 #level-up-panel{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);display:none;z-index:100;pointer-events:all;width:94vw;max-width:700px;max-height:92vh;overflow-y:auto;background:rgba(8,8,24,0.96);border:2px solid #4af;border-radius:16px;padding:16px;box-shadow:0 0 40px rgba(68,170,255,0.2)}
 #level-up-panel .title{color:#ffd700;font-size:22px;text-align:center;margin-bottom:12px;text-shadow:0 0 20px #ffd700}
@@ -102,14 +102,13 @@ canvas{display:block;position:absolute;top:0;left:0;z-index:2;background:#000;wi
 #combo-display{position:absolute;z-index:15;pointer-events:none;text-align:center;font-weight:bold;text-shadow:0 0 10px rgba(0,0,0,0.8)}
 /* Boss出场闪光 */
 @keyframes bossFlash{from{opacity:1}to{opacity:0}}
-#weapon-bar{position:absolute;bottom:80px;left:50%;transform:translateX(-50%);display:flex;gap:6px;z-index:11}
-.weapon-icon{width:44px;height:44px;background:rgba(20,20,40,0.8);border:2px solid #555;border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:18px;position:relative}
-.weapon-icon .level{position:absolute;bottom:-2px;right:-2px;background:#4af;color:#fff;font-size:10px;padding:1px 4px;border-radius:4px}
+#weapon-bar{display:none}
+.weapon-icon{display:none}
 #pause-hint{position:absolute;bottom:10px;right:10px;color:#555;font-size:12px;z-index:11;display:none}
 /* 虚拟摇杆 */
-#joystick-zone{position:absolute;bottom:20px;left:20px;width:140px;height:140px;z-index:50;touch-action:none}
-#joystick-base{position:absolute;width:120px;height:120px;border-radius:50%;background:rgba(255,255,255,0.1);border:2px solid rgba(255,255,255,0.3);left:10px;top:10px}
-#joystick-thumb{position:absolute;width:50px;height:50px;border-radius:50%;background:rgba(255,255,255,0.5);border:2px solid rgba(255,255,255,0.8);left:45px;top:45px;transition:none}
+#joystick-zone{position:absolute;top:0;left:0;width:100%;height:100%;z-index:5;touch-action:none}
+#joystick-base{position:absolute;width:120px;height:120px;border-radius:50%;background:rgba(255,255,255,0.08);border:2px solid rgba(255,255,255,0.2);display:none;pointer-events:none}
+#joystick-thumb{position:absolute;width:50px;height:50px;border-radius:50%;background:rgba(255,255,255,0.4);border:2px solid rgba(255,255,255,0.6);display:none;pointer-events:none;transition:none}
 /* 手机端按钮 */
 #mobile-btns{position:absolute;bottom:20px;right:20px;display:flex;flex-direction:column;gap:10px;z-index:50}
 #mobile-btns button{width:60px;height:60px;border-radius:50%;border:2px solid rgba(255,255,255,0.4);background:rgba(20,20,40,0.7);color:#fff;font-size:20px;font-family:inherit;cursor:pointer;display:flex;align-items:center;justify-content:center}
@@ -379,6 +378,7 @@ canvas{display:block;position:absolute;top:0;left:0;z-index:2;background:#000;wi
 <div id="joystick-zone">
   <div id="joystick-base"></div>
   <div id="joystick-thumb"></div>
+</div>
 </div>
 
 <!-- 手机端按钮 -->
@@ -2995,7 +2995,7 @@ function drawBoundary(cam){
 }
 
 function drawMinimap(){
-  const mw=140,mh=140,mx=W-mw-10,my=H-mh-10;
+  const mw=100,mh=100,mx=W-mw-8,my=8;
   ctx.fillStyle='rgba(0,0,0,0.6)';ctx.fillRect(mx,my,mw,mh);
   ctx.strokeStyle='#333';ctx.lineWidth=1;ctx.strokeRect(mx,my,mw,mh);
   const px=mx+(game.player.x/MAP_W)*mw,py=my+(game.player.y/MAP_H)*mh;
@@ -3163,7 +3163,7 @@ function startDailyChallenge(){
 document.addEventListener('keydown',e=>{keys[e.key.toLowerCase()]=true;if(e.key.toLowerCase()==='p'&&game&&!game.gameOver)togglePause();if(e.key.toLowerCase()==='t'&&game&&!game.gameOver)toggleSpeed()});
 document.addEventListener('keyup',e=>{keys[e.key.toLowerCase()]=false});
 
-// ==================== 手机触摸控制 ====================
+// ==================== 手机触摸控制（全屏摇杆） ====================
 (function(){
   const joystickZone=document.getElementById('joystick-zone');
   const joystickBase=document.getElementById('joystick-base');
@@ -3173,15 +3173,22 @@ document.addEventListener('keyup',e=>{keys[e.key.toLowerCase()]=false});
 
   let joystickActive=false;
   let joystickCenter={x:0,y:0};
-  const maxDist=50; // 摇杆最大移动距离
+  const maxDist=50;
 
-  // 虚拟摇杆触摸事件
   joystickZone.addEventListener('touchstart',function(e){
+    // 忽略UI按钮区域的触摸
+    const t=e.target;
+    if(t.closest&&t.closest('button, .panel-close, #auto-select-toggle, #mobile-pause-btn, #mobile-speed-btn, #mobile-end-btn, #speed-btn, #suicide-btn'))return;
     e.preventDefault();
     joystickActive=true;
     const touch=e.touches[0];
-    const rect=joystickBase.getBoundingClientRect();
-    joystickCenter={x:rect.left+rect.width/2,y:rect.top+rect.height/2};
+    joystickCenter={x:touch.clientX,y:touch.clientY};
+    joystickBase.style.display='block';
+    joystickThumb.style.display='block';
+    joystickBase.style.left=(touch.clientX-60)+'px';
+    joystickBase.style.top=(touch.clientY-60)+'px';
+    joystickThumb.style.left=(touch.clientX-25)+'px';
+    joystickThumb.style.top=(touch.clientY-25)+'px';
     handleJoystickMove(touch);
   },{passive:false});
 
@@ -3194,9 +3201,8 @@ document.addEventListener('keyup',e=>{keys[e.key.toLowerCase()]=false});
   joystickZone.addEventListener('touchend',function(e){
     e.preventDefault();
     joystickActive=false;
-    joystickThumb.style.left='45px';
-    joystickThumb.style.top='45px';
-    // 清除移动方向
+    joystickBase.style.display='none';
+    joystickThumb.style.display='none';
     keys['w']=false;keys['s']=false;keys['a']=false;keys['d']=false;
     keys['arrowup']=false;keys['arrowdown']=false;keys['arrowleft']=false;keys['arrowright']=false;
   },{passive:false});
@@ -3205,19 +3211,10 @@ document.addEventListener('keyup',e=>{keys[e.key.toLowerCase()]=false});
     let dx=touch.clientX-joystickCenter.x;
     let dy=touch.clientY-joystickCenter.y;
     const dist=Math.sqrt(dx*dx+dy*dy);
-
-    // 限制摇杆移动范围
-    if(dist>maxDist){
-      dx=dx/dist*maxDist;
-      dy=dy/dist*maxDist;
-    }
-
-    // 更新摇杆位置
-    joystickThumb.style.left=(45+dx)+'px';
-    joystickThumb.style.top=(45+dy)+'px';
-
-    // 根据摇杆方向设置按键状态
-    const deadzone=15; // 死区
+    if(dist>maxDist){dx=dx/dist*maxDist;dy=dy/dist*maxDist}
+    joystickThumb.style.left=(joystickCenter.x-25+dx)+'px';
+    joystickThumb.style.top=(joystickCenter.y-25+dy)+'px';
+    const deadzone=12;
     keys['w']=dy<-deadzone;keys['arrowup']=dy<-deadzone;
     keys['s']=dy>deadzone;keys['arrowdown']=dy>deadzone;
     keys['a']=dx<-deadzone;keys['arrowleft']=dx<-deadzone;
